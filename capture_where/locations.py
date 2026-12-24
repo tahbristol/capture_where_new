@@ -34,12 +34,7 @@ def index():
 def show_map():
     addresses = current_user.addresses
     points = [
-        {
-            "location": address.location,
-            "note": address.note,
-            "latitude": address.latitude,
-            "longitude": address.longitude,
-        }
+        address.to_postcard() | {"latitude": address.latitude, "longitude": address.longitude}
         for address in addresses
         if address.latitude is not None and address.longitude is not None
     ]
@@ -72,8 +67,7 @@ def create():
     db.session.add(address)
     db.session.commit()
     return jsonify(
-        location=address.location,
-        note=address.note,
+        **address.to_postcard(),
         delete_url=url_for("locations.delete", address_id=address.id),
     ), 201
 

@@ -2,14 +2,13 @@
 {% from "_fields.html" import field %}
 
 {% block content %}
-  <h1>Welcome to captureWHERE</h1>
   <form class="card" method="post">
-    <h2>Sign up</h2>
+    <h1>Sign up</h1>
     {{ form.hidden_tag() }}
     {{ field(form.email) }}
     {{ field(form.password) }}
     {{ field(form.password_confirmation) }}
-    {{ form.submit(class="button") }}
+    {{ form.submit(class="button button-wide") }}
   </form>
   <p class="center">Have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
 {% endblock %}

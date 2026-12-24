@@ -1,3 +1,5 @@
+import { buildPostcard } from "./postcard.js";
+
 const saveForm = document.getElementById("save-form");
 const saveButton = saveForm.querySelector("button");
 const saveStatus = document.getElementById("save-status");
@@ -72,12 +74,9 @@ async function saveLocation({ latitude, longitude }) {
   return data;
 }
 
-// textContent, never innerHTML: notes and addresses are untrusted text.
-function addToList({ location, note, delete_url: deleteUrl }) {
-  const item = document.getElementById("address-template").content.cloneNode(true);
-  item.querySelector("[data-location]").textContent = location;
-  item.querySelector("[data-note]").textContent = note;
-  item.querySelector("[data-note-row]").hidden = !note;
-  item.querySelector("form").action = deleteUrl;
+function addToList(address) {
+  const item = buildPostcard(address);
+  item.querySelector("form").action = address.delete_url;
+  item.querySelector("form button").setAttribute("aria-label", `Delete ${address.street}`);
   document.getElementById("address-list").append(item);
 }

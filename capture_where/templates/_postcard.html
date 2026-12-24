@@ -1,0 +1,22 @@
+{# Filled in here for saved addresses, and by static/postcard.js for ones added in the page. #}
+{% macro postcard_top(address=none) %}
+  {% set stamp = address.stamp if address else none %}
+  <div class="postcard-top">
+    <div class="postcard-address">
+      <strong class="street" data-street>{{ address.street if address }}</strong>
+      <span class="area" data-area>{{ address.area if address }}</span>
+    </div>
+    <div class="stamp" data-stamp>
+      {% if stamp or not address %}
+        <img {% if stamp %}src="{{ stamp.url }}"{% endif %} alt="" width="78" height="78" loading="lazy">
+        <svg viewBox="0 0 256 256" aria-hidden="true">
+          <circle r="20" cx="{{ stamp.x if stamp else 0 }}" cy="{{ stamp.y if stamp else 0 }}"/>
+        </svg>
+      {% else %}
+        <svg class="stamp-blank" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 21s7-6.2 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>
+        </svg>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}
