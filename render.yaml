@@ -1,0 +1,27 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: capture-where
+    runtime: python
+    # Keep this line. Render picks a paid plan when it is missing.
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: uv sync --locked --no-default-groups
+    # Migrations run here because pre-deploy commands need a paid plan.
+    startCommand: .venv/bin/flask --app wsgi db upgrade && exec .venv/bin/gunicorn --threads 4 wsgi:app
+    healthCheckPath: /login
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL # Neon connection string; Render asks for it
+        sync: false
+      - key: GEO_API_KEY # Render asks for it
+        sync: false
+      - key: PROXY_COUNT
+        value: "1"
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      # Rate limits are counted in memory, so keep a single worker.
+      - key: WEB_CONCURRENCY
+        value: "1"

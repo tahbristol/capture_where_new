@@ -31,13 +31,24 @@ API enabled.
 | `DATABASE_URL` | yes | Postgres in production, SQLite for development. |
 | `GEO_API_KEY` | to save locations | Google Geocoding API key. |
 | `COOKIE_SECURE` | no | Defaults to `true`. Set to `false` only for local http. |
-| `PROXY_COUNT` | behind a proxy | Number of reverse proxies in front of the app. Set to `1` on Heroku. Needed for HTTPS redirects and for rate limits to see each visitor's own IP address. Leave at `0` with no proxy, or visitors could fake their address. |
+| `PROXY_COUNT` | behind a proxy | Number of reverse proxies in front of the app (`1` on Render). Needed for HTTPS redirects. Leave at `0` with no proxy, or visitors could fake their address. |
+| `CLIENT_IP_HEADER` | no | Header holding the visitor's IP address, for rate limits (`CF-Connecting-IP` on Render). Only set it if your host always overwrites that header. |
 | `RATELIMIT_STORAGE_URI` | no | Defaults to memory, which each gunicorn worker counts separately. For shared limits use Redis (`redis://…`) and run `uv add redis`. |
 
-## Deploy
+## Deploy for free on Render and Neon
 
-The `Procfile` runs migrations on release and serves with gunicorn. Set the variables above, and
-restrict the Google key to the Geocoding API.
+`render.yaml` describes the whole setup, on Render's free plan.
+
+1. In [Neon](https://console.neon.tech), create a project in **AWS US West 2 (Oregon)**, the same
+   region as the Render service. Click **Connect**, turn **Connection pooling** off, and copy the
+   connection string.
+2. In the Google Cloud console, create an API key restricted to the Geocoding API, and set a daily
+   quota on that API (300 a day stays inside the 10,000 free lookups a month).
+3. In [Render](https://dashboard.render.com), choose **New > Blueprint** and pick this repository.
+   Paste the connection string as `DATABASE_URL` and the Google key as `GEO_API_KEY`.
+
+Render redeploys on every push to `main`. The free service sleeps after 15 idle minutes, and the
+next visit takes about a minute to wake it.
 
 ## Develop
 

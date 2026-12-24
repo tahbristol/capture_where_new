@@ -25,6 +25,19 @@ def test_login_is_rate_limited(make_app):
     assert client.get("/login").status_code == 200
 
 
+def test_rate_limits_use_the_configured_client_ip_header(make_app):
+    app = make_app(RATELIMIT_ENABLED=True, CLIENT_IP_HEADER="CF-Connecting-IP")
+    client = app.test_client()
+
+    def attempt(ip, forwarded_for):
+        headers = {"CF-Connecting-IP": ip, "X-Forwarded-For": forwarded_for}
+        return client.post("/login", headers=headers).status_code
+
+    # Changing X-Forwarded-For doesn't get around the limit.
+    assert [attempt("203.0.113.1", f"10.0.0.{n}") for n in range(11)] == [200] * 10 + [429]
+    assert attempt("203.0.113.2", "10.0.0.1") == 200
+
+
 def test_security_headers(client):
     headers = client.get("/login").headers
     assert "default-src 'self'" in headers["Content-Security-Policy"]
