@@ -33,18 +33,27 @@ You need [uv](https://docs.astral.sh/uv/).
 | `CLIENT_IP_HEADER` | no | Header holding the visitor's IP address, for rate limits (`CF-Connecting-IP` on Render). Only set it if your host always overwrites that header. |
 | `RATELIMIT_STORAGE_URI` | no | Defaults to memory, which each gunicorn worker counts separately. For shared limits use Redis (`redis://…`) and run `uv add redis`. |
 
-## Deploy for free on Render and Neon
+## Deployment
 
-`render.yaml` describes the whole setup, on Render's free plan.
+The app is live at <https://capture-where.onrender.com>. It runs on Render's free plan, with its
+Postgres database on Neon's free plan.
+
+Merging to `main` deploys it: Render builds the app, applies any new migrations and restarts it.
+If a merge doesn't start a deploy, use **Manual Deploy** in the Render dashboard and check that
+Render's GitHub app has access to this repository.
+
+The free service sleeps after 15 idle minutes, and the next visit takes about a minute to wake it.
+
+### Set up a new copy
+
+The live service was created directly, not from `render.yaml`, so applying that file as a Blueprint
+creates a second, separate service. Only do this to set the app up from scratch:
 
 1. In [Neon](https://console.neon.tech), create a project in **AWS US West 2 (Oregon)**, the same
    region as the Render service. Click **Connect**, turn **Connection pooling** off, and copy the
    connection string.
 2. In [Render](https://dashboard.render.com), choose **New > Blueprint** and pick this repository.
    Paste the connection string as `DATABASE_URL`.
-
-Render redeploys on every push to `main`. The free service sleeps after 15 idle minutes, and the
-next visit takes about a minute to wake it.
 
 ## Address lookups
 
