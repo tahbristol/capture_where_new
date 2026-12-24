@@ -54,6 +54,9 @@ most one lookup a second for the whole app. The app spaces lookups out within on
 single gunicorn worker. For heavier use, switch `capture_where/geocoding.py` to a paid provider or
 your own Nominatim server.
 
+The map uses [Leaflet](https://leafletjs.com) (bundled in `static/leaflet`) with OpenStreetMap's
+free tiles, under its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+
 ## Develop
 
 ```bash

@@ -1,3 +1,6 @@
+import html
+import json
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import Mock
@@ -6,6 +9,8 @@ import pytest
 import requests
 
 from capture_where import geocoding
+from capture_where.extensions import db
+from capture_where.models import Address, User
 
 HERE = {"latitude": 40.7, "longitude": -74.0, "note": "coffee"}
 
@@ -131,3 +136,41 @@ def test_notes_are_escaped(signup, osm):
     page = client.get("/locations").text
     assert "<script>alert" not in page
     assert "&lt;script&gt;alert" in page
+
+
+def map_points(page):
+    data = re.search(r'id="map-points">(.*?)</script>', page, re.DOTALL)
+    return json.loads(data[1]) if data else []
+
+
+def test_map_shows_only_your_own_locations(signup, osm):
+    owner, other = signup("a@example.com"), signup("b@example.com")
+    owner.post("/locations", json=HERE)
+    assert 'href="/locations/map"' in owner.get("/locations").text
+    [point] = map_points(owner.get("/locations/map").text)
+    assert (point["latitude"], point["longitude"], point["note"]) == (40.7, -74.0, "coffee")
+    assert map_points(other.get("/locations/map").text) == []
+
+
+def test_map_requires_login(client):
+    assert client.get("/locations/map").location == "/login"
+
+
+def test_map_mentions_locations_without_coordinates(app, signup):
+    client = signup()
+    with app.app_context():
+        user = db.session.scalar(db.select(User))
+        user.addresses.append(Address(location="Old Street", note=""))
+        db.session.commit()
+    page = client.get("/locations/map").text
+    assert "1 saved location isn't shown" in " ".join(html.unescape(page).split())
+    assert map_points(page) == []
+
+
+def test_map_notes_cannot_break_out_of_the_page_data(signup, osm):
+    client = signup()
+    note = "</script><script>alert(1)</script>"
+    client.post("/locations", json=HERE | {"note": note})
+    page = client.get("/locations/map").text
+    assert note not in page
+    assert map_points(page)[0]["note"] == note

@@ -32,6 +32,8 @@
     <noscript><p class="field-error">Saving a location needs JavaScript.</p></noscript>
   </form>
 
+  <a class="button button-outline" href="{{ url_for('locations.show_map') }}">View map</a>
+
   <ul id="address-list">
     {% for address in addresses %}
       {{ address_item(address.location, address.note, url_for("locations.delete", address_id=address.id)) }}

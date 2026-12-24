@@ -32,6 +32,9 @@ class Address(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     location: Mapped[str] = mapped_column(Text)
     note: Mapped[str] = mapped_column(String(NOTE_MAX), default="")
+    # Empty for addresses saved before the map was added.
+    latitude: Mapped[float | None]
+    longitude: Mapped[float | None]
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     user: Mapped[User] = relationship(back_populates="addresses")
 

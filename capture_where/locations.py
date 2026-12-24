@@ -29,6 +29,23 @@ def index():
     return render_template("locations.html", addresses=current_user.addresses, note_max=NOTE_MAX)
 
 
+@bp.get("/map")
+@login_required
+def show_map():
+    addresses = current_user.addresses
+    points = [
+        {
+            "location": address.location,
+            "note": address.note,
+            "latitude": address.latitude,
+            "longitude": address.longitude,
+        }
+        for address in addresses
+        if address.latitude is not None and address.longitude is not None
+    ]
+    return render_template("map.html", points=points, unmapped=len(addresses) - len(points))
+
+
 @bp.post("")
 @limiter.limit("20 per minute; 200 per day")
 @login_required
@@ -45,7 +62,13 @@ def create():
     except GeocodingError as error:
         return jsonify(error=str(error)), 502
 
-    address = Address(location=location, note=note, user_id=current_user.id)
+    address = Address(
+        location=location,
+        note=note,
+        latitude=latitude,
+        longitude=longitude,
+        user_id=current_user.id,
+    )
     db.session.add(address)
     db.session.commit()
     return jsonify(
