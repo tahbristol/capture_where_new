@@ -4,6 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from capture_where.extensions import db, login_manager
+from capture_where.stamps import stamp_for
 
 EMAIL_MAX = 254
 NOTE_MAX = 255
@@ -37,6 +38,27 @@ class Address(db.Model):
     longitude: Mapped[float | None]
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     user: Mapped[User] = relationship(back_populates="addresses")
+
+    @property
+    def street(self):
+        return self.location.partition(", ")[0]
+
+    @property
+    def area(self):
+        return self.location.partition(", ")[2]
+
+    @property
+    def stamp(self):
+        return stamp_for(self.latitude, self.longitude)
+
+    def to_postcard(self):
+        """What the page's scripts need to draw this address."""
+        return {
+            "street": self.street,
+            "area": self.area,
+            "note": self.note,
+            "stamp": self.stamp,
+        }
 
 
 @login_manager.user_loader

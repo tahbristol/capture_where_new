@@ -1,32 +1,40 @@
 {% extends "layout.html" %}
+{% from "_postcard.html" import postcard_top %}
 
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">
 {% endblock %}
 
-{% block content %}
-  <p><a href="{{ url_for('locations.index') }}">← Your locations</a></p>
-  <h1>Your map</h1>
-
-  {% if unmapped %}
-    <p class="alert" role="status">
-      {{ unmapped }} saved {{ "location isn't" if unmapped == 1 else "locations aren't" }} shown,
-      because {{ "it was" if unmapped == 1 else "they were" }} saved before the map was added.
-    </p>
-  {% endif %}
-
-  {% if points %}
-    <div id="map" role="region" aria-label="Map of your saved locations"></div>
-    <script type="application/json" id="map-points">{{ points | tojson }}</script>
-    <noscript><p class="field-error">The map needs JavaScript.</p></noscript>
-  {% else %}
-    <p class="center">Save a location and it will show up here.</p>
-  {% endif %}
+{% block body %}
+  <div class="map-page">
+    <header class="masthead">
+      <div class="map-title">
+        <a class="icon-button" href="{{ url_for('locations.index') }}" aria-label="Back to your locations">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </a>
+        <h1>Your map</h1>
+      </div>
+      {% if unmapped %}
+        <p class="alert" role="status">
+          {{ unmapped }} saved {{ "location isn't" if unmapped == 1 else "locations aren't" }} shown,
+          because {{ "it was" if unmapped == 1 else "they were" }} saved before the map was added.
+        </p>
+      {% endif %}
+    </header>
+    {% if points %}
+      <main id="map" aria-label="Map of your saved locations"></main>
+      <script type="application/json" id="map-points">{{ points | tojson }}</script>
+      <template id="postcard-template">{{ postcard_top() }}<p class="popup-note" data-note></p></template>
+      <noscript><p class="field-error">The map needs JavaScript.</p></noscript>
+    {% else %}
+      <main class="inner"><p class="empty">Save a location and it will show up here.</p></main>
+    {% endif %}
+  </div>
 {% endblock %}
 
 {% block scripts %}
   {% if points %}
     <script src="{{ url_for('static', filename='leaflet/leaflet.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='map.js') }}" defer></script>
+    <script type="module" src="{{ url_for('static', filename='map.js') }}"></script>
   {% endif %}
 {% endblock %}

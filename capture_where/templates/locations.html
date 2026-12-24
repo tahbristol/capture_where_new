@@ -1,50 +1,64 @@
 {% extends "layout.html" %}
+{% from "_postcard.html" import postcard_top %}
 
-{% macro address_item(location="", note="", delete_url="") %}
-  <li class="card">
-    <p><strong>Address:</strong> <span data-location>{{ location }}</span></p>
-    <p data-note-row{% if not note %} hidden{% endif %}><strong>Note:</strong> <span data-note>{{ note }}</span></p>
-    <form action="{{ delete_url }}" method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button-secondary" type="submit">Delete</button>
-    </form>
+{% macro postcard(address=none) %}
+  <li class="postcard">
+    {{ postcard_top(address) }}
+    <div class="postcard-bottom">
+      <span data-note>{{ address.note if address }}</span>
+      <form action="{{ url_for('locations.delete', address_id=address.id) if address }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="icon-button" type="submit" aria-label="Delete {{ address.street if address }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>
+        </button>
+      </form>
+    </div>
   </li>
 {% endmacro %}
 
-{% block content %}
-  <header class="account">
-    <span>{{ current_user.email }}</span>
-    <form id="logout" action="{{ url_for('auth.logout') }}" method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button-danger" type="submit">Log out</button>
-    </form>
+{% block body %}
+  <header class="masthead">
+    <div class="inner">
+      <div class="masthead-row">
+        <p class="brand">captureWHERE</p>
+        <form id="logout" action="{{ url_for('auth.logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="icon-button" type="submit" aria-label="Log out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h9"/></svg>
+          </button>
+        </form>
+      </div>
+      {% include "_messages.html" %}
+      <form id="save-form" action="{{ url_for('locations.create') }}" data-csrf-token="{{ csrf_token() }}">
+        <label for="note">Write a note (optional)</label>
+        <input id="note" name="note" type="text" maxlength="{{ note_max }}" autocomplete="off">
+        <div class="actions">
+          <button class="button" type="submit">Save location</button>
+          <a class="button button-outline" href="{{ url_for('locations.show_map') }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500L9 4zM9 4v13.500M15 6.500V20"/></svg>
+            Map
+          </a>
+        </div>
+        <p id="save-status" role="status"></p>
+        <noscript><p class="field-error">Saving a location needs JavaScript.</p></noscript>
+      </form>
+    </div>
   </header>
 
-  <h1>Your locations</h1>
-
-  <form id="save-form" class="card" action="{{ url_for('locations.create') }}" data-csrf-token="{{ csrf_token() }}">
-    <div class="field">
-      <label for="note">Note (optional)</label>
-      <input id="note" name="note" type="text" maxlength="{{ note_max }}" autocomplete="off">
-    </div>
-    <button class="button" type="submit">Save location</button>
-    <p id="save-status" role="status"></p>
-    <noscript><p class="field-error">Saving a location needs JavaScript.</p></noscript>
-  </form>
-
-  <a class="button button-outline" href="{{ url_for('locations.show_map') }}">View map</a>
-
-  <ul id="address-list">
-    {% for address in addresses %}
-      {{ address_item(address.location, address.note, url_for("locations.delete", address_id=address.id)) }}
-    {% endfor %}
-  </ul>
-  <p class="center small">
-    Address data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
-  </p>
-  <template id="address-template">{{ address_item() }}</template>
+  <main class="inner">
+    <h1>Your locations</h1>
+    <ul id="address-list">
+      {% for address in addresses %}{{ postcard(address) }}{% endfor %}
+    </ul>
+    <p class="empty">Nothing here yet. Save where you are and it will arrive as a postcard.</p>
+    <footer>
+      <p>Signed in as {{ current_user.email }}</p>
+      <p>Addresses and maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+    </footer>
+  </main>
+  <template id="postcard-template">{{ postcard() }}</template>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='main.js') }}" defer></script>
+  <script type="module" src="{{ url_for('static', filename='main.js') }}"></script>
 {% endblock %}

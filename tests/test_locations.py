@@ -11,6 +11,7 @@ import requests
 from capture_where import geocoding
 from capture_where.extensions import db
 from capture_where.models import Address, User
+from capture_where.stamps import stamp_for
 
 HERE = {"latitude": 40.7, "longitude": -74.0, "note": "coffee"}
 
@@ -40,7 +41,9 @@ def test_save_list_and_delete(signup, osm):
     client = signup()
     response = client.post("/locations", json=HERE)
     assert response.status_code == 201
-    assert response.json["location"] == "1 Main Street, Springfield, Illinois 62701, United States"
+    assert response.json["street"] == "1 Main Street"
+    assert response.json["area"] == "Springfield, Illinois 62701, United States"
+    assert response.json["stamp"]["url"].startswith("https://tile.openstreetmap.org/")
     sent = osm.get.call_args.kwargs
     assert (sent["params"]["lat"], sent["params"]["lon"]) == ("40.700000", "-74.000000")
     assert sent["headers"]["User-Agent"].startswith("captureWHERE")
@@ -102,7 +105,8 @@ def test_no_address_found(signup, osm):
 def test_place_without_a_road_uses_the_full_name(signup, osm):
     osm.data = {"display_name": "Lake Tahoe, United States", "address": {"water": "Lake Tahoe"}}
     response = signup().post("/locations", json=HERE)
-    assert response.json["location"] == "Lake Tahoe, United States"
+    assert response.json["street"] == "Lake Tahoe"
+    assert response.json["area"] == "United States"
 
 
 @pytest.mark.parametrize(
@@ -138,6 +142,25 @@ def test_notes_are_escaped(signup, osm):
     assert "&lt;script&gt;alert" in page
 
 
+def test_stamp_shows_the_place():
+    # The Empire State Building.
+    assert stamp_for(40.7484, -73.9857) == {
+        "url": "https://tile.openstreetmap.org/17/38598/49263.png",
+        "x": 161,
+        "y": 115,
+    }
+
+
+@pytest.mark.parametrize(("latitude", "longitude"), [(90, 180), (-90, -180), (0, 0)])
+def test_stamp_stays_on_the_map(latitude, longitude):
+    stamp = stamp_for(latitude, longitude)
+    zoom, x, y = map(int, stamp["url"].removesuffix(".png").split("/")[-3:])
+    assert 0 <= x < 2**zoom
+    assert 0 <= y < 2**zoom
+    assert 0 <= stamp["x"] <= 256
+    assert 0 <= stamp["y"] <= 256
+
+
 def map_points(page):
     data = re.search(r'id="map-points">(.*?)</script>', page, re.DOTALL)
     return json.loads(data[1]) if data else []
@@ -162,6 +185,9 @@ def test_map_mentions_locations_without_coordinates(app, signup):
         user = db.session.scalar(db.select(User))
         user.addresses.append(Address(location="Old Street", note=""))
         db.session.commit()
+    listing = client.get("/locations").text
+    assert "Old Street" in listing
+    assert "stamp-blank" in listing
     page = client.get("/locations/map").text
     assert "1 saved location isn't shown" in " ".join(html.unescape(page).split())
     assert map_points(page) == []
