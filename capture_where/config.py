@@ -1,0 +1,28 @@
+import os
+
+
+def _required(name):
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(f"{name} is not set. See .env.example.")
+    return value
+
+
+def _database_url(url):
+    """Use the psycopg 3 driver, whichever Postgres scheme the host hands us."""
+    for scheme in ("postgres://", "postgresql://"):
+        if url.startswith(scheme):
+            return "postgresql+psycopg://" + url.removeprefix(scheme)
+    return url
+
+
+def from_environment():
+    return {
+        "SECRET_KEY": _required("SECRET_KEY"),
+        "SQLALCHEMY_DATABASE_URI": _database_url(_required("DATABASE_URL")),
+        "GEO_API_KEY": os.environ.get("GEO_API_KEY"),
+        "SESSION_COOKIE_SECURE": os.environ.get("COOKIE_SECURE", "true").lower() != "false",
+        # Number of reverse proxies in front of the app (1 on Heroku).
+        "PROXY_COUNT": int(os.environ.get("PROXY_COUNT", "0")),
+        "RATELIMIT_STORAGE_URI": os.environ.get("RATELIMIT_STORAGE_URI", "memory://"),
+    }

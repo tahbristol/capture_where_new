@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+
+{% macro address_item(location="", note="", delete_url="") %}
+  <li class="card">
+    <p><strong>Address:</strong> <span data-location>{{ location }}</span></p>
+    <p data-note-row{% if not note %} hidden{% endif %}><strong>Note:</strong> <span data-note>{{ note }}</span></p>
+    <form action="{{ delete_url }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button-secondary" type="submit">Delete</button>
+    </form>
+  </li>
+{% endmacro %}
+
+{% block content %}
+  <header class="account">
+    <span>{{ current_user.email }}</span>
+    <form id="logout" action="{{ url_for('auth.logout') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button-danger" type="submit">Log out</button>
+    </form>
+  </header>
+
+  <h1>Your locations</h1>
+
+  <form id="save-form" class="card" action="{{ url_for('locations.create') }}" data-csrf-token="{{ csrf_token() }}">
+    <div class="field">
+      <label for="note">Note (optional)</label>
+      <input id="note" name="note" type="text" maxlength="{{ note_max }}" autocomplete="off">
+    </div>
+    <button class="button" type="submit">Save location</button>
+    <p id="save-status" role="status"></p>
+    <noscript><p class="field-error">Saving a location needs JavaScript.</p></noscript>
+  </form>
+
+  <ul id="address-list">
+    {% for address in addresses %}
+      {{ address_item(address.location, address.note, url_for("locations.delete", address_id=address.id)) }}
+    {% endfor %}
+  </ul>
+  <template id="address-template">{{ address_item() }}</template>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='main.js') }}" defer></script>
+{% endblock %}

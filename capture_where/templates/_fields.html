@@ -1,0 +1,11 @@
+{% macro field(f) %}
+  <div class="field">
+    {{ f.label }}
+    {% if f.errors %}
+      {{ f(**{"aria-invalid": "true", "aria-describedby": f.id ~ "-error"}) }}
+      <p class="field-error" id="{{ f.id }}-error">{{ f.errors | join(" ") }}</p>
+    {% else %}
+      {{ f() }}
+    {% endif %}
+  </div>
+{% endmacro %}

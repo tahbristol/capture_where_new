@@ -1,0 +1,39 @@
+[project]
+name = "capture-where"
+version = "2.0.0"
+description = "Quickly save your current location as a street address, with a note."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "email-validator>=2.2",
+    "flask>=3.1",
+    "flask-limiter>=3.8",
+    "flask-login>=0.6.3",
+    "flask-migrate>=4.0",
+    "flask-sqlalchemy>=3.1",
+    "flask-wtf>=1.2",
+    "gunicorn>=23.0",
+    "psycopg[binary]>=3.2",
+    "python-dotenv>=1.0",
+    "requests>=2.32",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
