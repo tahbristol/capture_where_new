@@ -18,7 +18,6 @@ def make_app():
                 "TESTING": True,
                 "SECRET_KEY": "test",
                 "SQLALCHEMY_DATABASE_URI": os.environ.get("TEST_DATABASE_URL", "sqlite://"),
-                "GEO_API_KEY": "test-key",
                 "WTF_CSRF_ENABLED": False,
                 "RATELIMIT_ENABLED": False,
                 **overrides,

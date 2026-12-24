@@ -1,9 +1,22 @@
-"""Reverse geocoding with the Google Geocoding API."""
+"""Reverse geocoding with OpenStreetMap's Nominatim service.
+
+Usage policy: https://operations.osmfoundation.org/policies/nominatim/
+It asks for an identifying User-Agent, at most one request per second, and attribution
+(shown on the locations page).
+"""
+
+import threading
+import time
 
 import requests
 from flask import current_app
 
-GEOCODE_URL = "https://maps.googleapis.com/maps/api/geocode/json"
+GEOCODE_URL = "https://nominatim.openstreetmap.org/reverse"
+USER_AGENT = "captureWHERE/2.0"
+SECONDS_BETWEEN_REQUESTS = 1
+
+_turn = threading.Lock()
+_next_request_at = 0.0
 
 
 class GeocodingError(Exception):
@@ -12,26 +25,52 @@ class GeocodingError(Exception):
 
 def reverse_geocode(latitude, longitude):
     """Return the street address nearest to the coordinates."""
-    unavailable = GeocodingError("Address lookup is unavailable right now. Please try again later.")
-    api_key = current_app.config.get("GEO_API_KEY")
-    if not api_key:
-        current_app.logger.error("GEO_API_KEY is not set")
-        raise unavailable
-
+    _wait_for_turn()
     try:
         response = requests.get(
-            GEOCODE_URL, params={"latlng": f"{latitude},{longitude}", "key": api_key}, timeout=10
+            GEOCODE_URL,
+            params={
+                "format": "jsonv2",
+                "lat": f"{latitude:.6f}",
+                "lon": f"{longitude:.6f}",
+                "accept-language": "en",
+            },
+            headers={"User-Agent": USER_AGENT},
+            timeout=10,
         )
+        response.raise_for_status()
         data = response.json()
     except requests.RequestException as error:
-        # The exception text contains the request URL, and so the API key. Log only its type.
-        current_app.logger.error("Geocoding request failed: %s", type(error).__name__)
-        raise unavailable from None
+        # The exception text contains the user's coordinates. Log only what went wrong.
+        status = error.response.status_code if error.response is not None else "no response"
+        current_app.logger.error("Geocoding failed: %s (%s)", type(error).__name__, status)
+        raise GeocodingError(
+            "Address lookup is unavailable right now. Please try again later."
+        ) from None
 
-    status = data.get("status")
-    if status == "ZERO_RESULTS":
+    if not data.get("display_name"):
         raise GeocodingError("No address was found for your location.")
-    if status != "OK" or not data.get("results"):
-        current_app.logger.error("Geocoding failed: %s %s", status, data.get("error_message", ""))
-        raise unavailable
-    return data["results"][0]["formatted_address"]
+    return _format_address(data)
+
+
+def _wait_for_turn():
+    """Space requests out across threads. Relies on running a single worker process."""
+    global _next_request_at
+    with _turn:
+        time.sleep(max(0, _next_request_at - time.monotonic()))
+        _next_request_at = time.monotonic() + SECONDS_BETWEEN_REQUESTS
+
+
+def _format_address(data):
+    """Shorten to "350 5th Avenue, New York, New York 10118, United States"."""
+    parts = data.get("address", {})
+    if not parts.get("road"):
+        return data["display_name"]
+    place = next((parts[k] for k in ("city", "town", "village", "hamlet") if k in parts), None)
+    lines = [
+        f"{parts.get('house_number', '')} {parts['road']}",
+        place or parts.get("county", ""),
+        f"{parts.get('state', '')} {parts.get('postcode', '')}",
+        parts.get("country", ""),
+    ]
+    return ", ".join(line.strip() for line in lines if line.strip())

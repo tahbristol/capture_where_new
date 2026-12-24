@@ -28,6 +28,7 @@ h1 { margin: 1.5rem 0; font-size: 1.5rem; text-align: center; }
 h2 { margin: 0 0 1rem; font-size: 1.25rem; }
 a { color: var(--primary-dark); font-weight: 600; }
 .center { text-align: center; }
+.small { font-size: 0.875rem; }
 
 .card {
   margin-bottom: 1rem;

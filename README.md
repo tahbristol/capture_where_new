@@ -5,14 +5,13 @@ the street address for your coordinates and stores it, with an optional note, so
 something up about the place later.
 
 This is a rewrite of [capture_where](https://github.com/tahbristol/capture_where), built with
-Flask, SQLAlchemy and the Google Geocoding API.
+Flask, SQLAlchemy and [OpenStreetMap](https://www.openstreetmap.org/copyright) address data.
 
 ## Run it locally
 
-You need [uv](https://docs.astral.sh/uv/) and a Google Maps Platform API key with the Geocoding
-API enabled.
+You need [uv](https://docs.astral.sh/uv/).
 
-1. Copy `.env.example` to `.env` and fill in `SECRET_KEY` and `GEO_API_KEY`.
+1. Copy `.env.example` to `.env` and fill in `SECRET_KEY`.
 2. Install dependencies, create the database and start the app:
 
    ```bash
@@ -29,7 +28,6 @@ API enabled.
 | --- | --- | --- |
 | `SECRET_KEY` | yes | Signs session cookies. Use a long random value and keep it private. |
 | `DATABASE_URL` | yes | Postgres in production, SQLite for development. |
-| `GEO_API_KEY` | to save locations | Google Geocoding API key. |
 | `COOKIE_SECURE` | no | Defaults to `true`. Set to `false` only for local http. |
 | `PROXY_COUNT` | behind a proxy | Number of reverse proxies in front of the app (`1` on Render). Needed for HTTPS redirects. Leave at `0` with no proxy, or visitors could fake their address. |
 | `CLIENT_IP_HEADER` | no | Header holding the visitor's IP address, for rate limits (`CF-Connecting-IP` on Render). Only set it if your host always overwrites that header. |
@@ -42,13 +40,19 @@ API enabled.
 1. In [Neon](https://console.neon.tech), create a project in **AWS US West 2 (Oregon)**, the same
    region as the Render service. Click **Connect**, turn **Connection pooling** off, and copy the
    connection string.
-2. In the Google Cloud console, create an API key restricted to the Geocoding API, and set a daily
-   quota on that API (300 a day stays inside the 10,000 free lookups a month).
-3. In [Render](https://dashboard.render.com), choose **New > Blueprint** and pick this repository.
-   Paste the connection string as `DATABASE_URL` and the Google key as `GEO_API_KEY`.
+2. In [Render](https://dashboard.render.com), choose **New > Blueprint** and pick this repository.
+   Paste the connection string as `DATABASE_URL`.
 
 Render redeploys on every push to `main`. The free service sleeps after 15 idle minutes, and the
 next visit takes about a minute to wake it.
+
+## Address lookups
+
+Addresses come from OpenStreetMap's public Nominatim service, which is free and needs no key. Its
+[usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows light use only: at
+most one lookup a second for the whole app. The app spaces lookups out within one process, so run a
+single gunicorn worker. For heavier use, switch `capture_where/geocoding.py` to a paid provider or
+your own Nominatim server.
 
 ## Develop
 

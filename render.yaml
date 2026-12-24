@@ -16,12 +16,10 @@ services:
         generateValue: true
       - key: DATABASE_URL # Neon connection string; Render asks for it
         sync: false
-      - key: GEO_API_KEY # Render asks for it
-        sync: false
       - key: PROXY_COUNT
         value: "1"
       - key: CLIENT_IP_HEADER
         value: CF-Connecting-IP
-      # Rate limits are counted in memory, so keep a single worker.
+      # Rate limits and OpenStreetMap request spacing are per process, so keep one worker.
       - key: WEB_CONCURRENCY
         value: "1"

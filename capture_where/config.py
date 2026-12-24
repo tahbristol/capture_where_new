@@ -22,7 +22,6 @@ def from_environment():
         "SQLALCHEMY_DATABASE_URI": _database_url(_required("DATABASE_URL")),
         # Serverless Postgres (Neon) drops idle connections, so test each one before use.
         "SQLALCHEMY_ENGINE_OPTIONS": {"pool_pre_ping": True},
-        "GEO_API_KEY": os.environ.get("GEO_API_KEY"),
         "SESSION_COOKIE_SECURE": os.environ.get("COOKIE_SECURE", "true").lower() != "false",
         # Number of reverse proxies in front of the app.
         "PROXY_COUNT": int(os.environ.get("PROXY_COUNT", "0")),

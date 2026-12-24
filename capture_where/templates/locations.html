@@ -37,6 +37,9 @@
       {{ address_item(address.location, address.note, url_for("locations.delete", address_id=address.id)) }}
     {% endfor %}
   </ul>
+  <p class="center small">
+    Address data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+  </p>
   <template id="address-template">{{ address_item() }}</template>
 {% endblock %}
 
